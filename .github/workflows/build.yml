@@ -1,0 +1,34 @@
+name: Compilar medicoes.exe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Dependencias Python
+        run: pip install pyinstaller ezdxf shapely xlwt
+      - name: Leitor de DWG (Node + libredwg) a embutir
+        shell: bash
+        run: |
+          mkdir leitor
+          cd leitor
+          npm init -y
+          npm install @mlightcad/libredwg-web
+          cp "$(which node)" node.exe
+          cd ..
+      - name: Compilar
+        run: pyinstaller --onefile --name medicoes --collect-all shapely --collect-all ezdxf --collect-all xlwt --add-data "leitor/node_modules;node_modules" --add-data "leitor/node.exe;." medicoes.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medicoes
+          path: |
+            dist/medicoes.exe
